@@ -789,4 +789,542 @@ weighted avg       1.00      1.00      1.00     10000
 12      simple_engagement_score         0.0
  
  
+Exploratory Data Analysis/
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+import warnings
+warnings.filterwarnings('ignore')
+# Set up visualization style
+plt.style.use('default')
+sns.set_palette("husl")
+print("✅ Libraries imported successfully!")
+✅ Libraries imported successfully!
+df = pd.read_csv('airtel_kenya_data_cleaned.csv')
+print(f"✅ Data loaded: {df.shape[0]} rows, {df.shape[1]} columns")
+print(f"📊 First look at the data:")
+display(df.head())
+✅ Data loaded: 50000 rows, 18 columns
+📊 First look at the data:
+customer_id	tenure_in_days	account_age_days	primary_plan	days_since_last_recharge	total_recharges_90d	avg_recharge_amount_kes	total_call_minutes_30d	total_sms_30d	total_data_mb_30d	usage_trend	is_airtel_money_user	amt_transactions_30d	amt_balance_kes	num_customer_care_calls_90d	churn_label	simple_engagement_score	high_risk_flag
+0	AIRTEL_000001	890	199	UnlimitedLite	26.0	8.0	98	314.0	9.0	279.0	steady	1	6	165	0.0	0.0	0.225882	0
+1	AIRTEL_000002	1074	187	SuperMinute	11.0	4.0	145	249.0	12.0	3909.0	steady	0	0	0	1.0	0.0	0.425302	0
+2	AIRTEL_000003	151	354	DataMax	14.0	11.0	126	26.0	15.0	1666.0	steady	0	0	0	1.0	0.0	0.254296	0
+3	AIRTEL_000004	496	347	Standard	21.0	6.0	23	456.0	18.0	2027.0	increasing	0	0	0	1.0	0.0	0.465374	0
+4	AIRTEL_000005	360	231	Standard	16.0	7.0	63	182.0	15.0	1265.0	declining	0	0	0	1.0	0.0	0.291332	0
+# Basic Statistics
+print("📈 STEP 1: DATASET OVERVIEW AND BASIC STATISTICS")
+print("=" * 60)
+
+print("🔍 Basic Information:")
+print(f"• Total customers: {len(df):,}")
+print(f"• Total features: {len(df.columns)}")
+print(f"• Churn rate: {df['churn_label'].mean():.2%}")
+
+# summary
+print("\n📊 Data Types Summary:")
+print(df.dtypes.value_counts())
+
+# Basic statistics 
+print("\n📈 Descriptive Statistics:")
+numerical_cols = df.select_dtypes(include=[np.number]).columns
+display(df[numerical_cols].describe())
+
+# Remaining data quality issues
+print("\n✅ Data Quality Check:")
+print(f"Missing values: {df.isnull().sum().sum()}")
+print(f"Duplicate rows: {df.duplicated().sum()}")
+print(f"Duplicate customer IDs: {df['customer_id'].duplicated().sum()}")
+📈 STEP 1: DATASET OVERVIEW AND BASIC STATISTICS
+============================================================
+🔍 Basic Information:
+• Total customers: 50,000
+• Total features: 18
+• Churn rate: 0.00%
+
+📊 Data Types Summary:
+float64    8
+int64      7
+object     3
+Name: count, dtype: int64
+
+📈 Descriptive Statistics:
+tenure_in_days	account_age_days	days_since_last_recharge	total_recharges_90d	avg_recharge_amount_kes	total_call_minutes_30d	total_sms_30d	total_data_mb_30d	is_airtel_money_user	amt_transactions_30d	amt_balance_kes	num_customer_care_calls_90d	churn_label	simple_engagement_score	high_risk_flag
+count	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.000000	50000.0	50000.000000	50000.000000
+mean	562.963720	186.661140	18.316680	8.002660	96.753260	218.371900	14.980960	1613.023740	0.650320	3.253100	331.641120	0.797800	0.0	0.323177	0.068660
+std	307.369857	102.151753	14.945888	2.826399	42.607659	147.245847	3.866996	1002.537828	0.476874	2.991892	331.710126	0.890579	0.0	0.086541	0.252878
+min	30.000000	10.000000	1.000000	0.000000	0.000000	0.000000	1.000000	0.000000	0.000000	0.000000	0.000000	0.000000	0.0	0.054389	0.000000
+25%	296.000000	99.000000	8.000000	6.000000	69.000000	108.000000	12.000000	832.000000	0.000000	0.000000	0.000000	0.000000	0.0	0.262151	0.000000
+50%	564.000000	186.000000	16.000000	8.000000	98.000000	203.000000	15.000000	1510.000000	1.000000	3.000000	281.000000	1.000000	0.0	0.317759	0.000000
+75%	830.000000	274.250000	24.000000	10.000000	126.000000	304.000000	17.000000	2263.000000	1.000000	6.000000	586.000000	1.000000	0.0	0.377026	0.000000
+max	1094.000000	364.000000	72.000000	22.000000	266.000000	892.000000	32.000000	6287.000000	1.000000	16.000000	1694.000000	4.000000	0.0	0.882229	1.000000
+✅ Data Quality Check:
+Missing values: 0
+Duplicate rows: 0
+Duplicate customer IDs: 0
+#  Customer Demographic Analysis
+print("👥 STEP 3: CUSTOMER DEMOGRAPHIC ANALYSIS")
+print("=" * 60)
+
+plt.figure(figsize=(18, 12))
+
+# 1: Tenure distribution
+plt.subplot(2, 3, 1)
+plt.hist(df['tenure_in_days'], bins=30, color='skyblue', edgecolor='black', alpha=0.7)
+plt.axvline(df['tenure_in_days'].median(), color='red', linestyle='--', 
+            label=f'Median: {df["tenure_in_days"].median():.0f} days')
+plt.xlabel('Tenure (Days)')
+plt.ylabel('Frequency')
+plt.title('Customer Tenure Distribution')
+plt.legend()
+
+#  2: Tenure vs Churn
+plt.subplot(2, 3, 2)
+tenure_churn = df.groupby(pd.cut(df['tenure_in_days'], bins=6))['churn_label'].mean()
+tenure_churn.plot(kind='bar', color='lightcoral', alpha=0.7)
+plt.title('Churn Rate by Tenure Groups')
+plt.xlabel('Tenure Groups (Days)')
+plt.ylabel('Churn Rate')
+plt.xticks(rotation=45)
+
+# 3: Account age distribution
+plt.subplot(2, 3, 3)
+plt.hist(df['account_age_days'], bins=30, color='lightgreen', edgecolor='black', alpha=0.7)
+plt.xlabel('Account Age (Days)')
+plt.ylabel('Frequency')
+plt.title('Account Age Distribution')
+
+# 4: Primary plan distribution
+plt.subplot(2, 3, 4)
+if 'primary_plan' in df.columns:
+    plan_counts = df['primary_plan'].value_counts().head(8)
+    plan_counts.plot(kind='bar', color='orange', alpha=0.7)
+    plt.title('Top 8 Primary Plans')
+    plt.xlabel('Plan Type')
+    plt.ylabel('Number of Customers')
+    plt.xticks(rotation=45)
+
+# 5: Churn by primary plan
+plt.subplot(2, 3, 5)
+if 'primary_plan' in df.columns:
+    churn_by_plan = df.groupby('primary_plan')['churn_label'].mean().sort_values(ascending=False).head(8)
+    churn_by_plan.plot(kind='bar', color='purple', alpha=0.7)
+    plt.title('Churn Rate by Primary Plan (Top 8)')
+    plt.xlabel('Plan Type')
+    plt.ylabel('Churn Rate')
+    plt.xticks(rotation=45)
+
+#  6: Value segments
+plt.subplot(2, 3, 6)
+if 'value_segment' in df.columns:
+    segment_counts = df['value_segment'].value_counts()
+    segment_counts.plot(kind='bar', color='brown', alpha=0.7)
+    plt.title('Customer Value Segments')
+    plt.xlabel('Value Segment')
+    plt.ylabel('Number of Customers')
+    plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+
+print("📊 Demographic Insights:")
+print(f"• Average customer tenure: {df['tenure_in_days'].mean():.0f} days")
+print(f"• Average account age: {df['account_age_days'].mean():.0f} days")
+if 'primary_plan' in df.columns:
+    most_common_plan = df['primary_plan'].mode()[0]
+    print(f"• Most common plan: {most_common_plan}")
+👥 STEP 3: CUSTOMER DEMOGRAPHIC ANALYSIS
+============================================================
+
+📊 Demographic Insights:
+• Average customer tenure: 563 days
+• Average account age: 187 days
+• Most common plan: Standard
+#  Usage Behavior Analysis
+print("📱 STEP 4: USAGE BEHAVIOR ANALYSIS")
+print("=" * 60)
+
+plt.figure(figsize=(18, 12))
+
+#  1: Days since last recharge
+plt.subplot(2, 3, 1)
+plt.hist(df['days_since_last_recharge'], bins=30, color='red', alpha=0.7, edgecolor='black')
+plt.axvline(30, color='black', linestyle='--', label='30-day threshold')
+plt.xlabel('Days Since Last Recharge')
+plt.ylabel('Frequency')
+plt.title('Days Since Last Recharge Distribution')
+plt.legend()
+
+# 2: Call minutes distribution
+plt.subplot(2, 3, 2)
+plt.hist(df['total_call_minutes_30d'], bins=30, color='blue', alpha=0.7, edgecolor='black')
+plt.xlabel('Total Call Minutes (30 days)')
+plt.ylabel('Frequency')
+plt.title('Call Minutes Distribution')
+
+#  3: Data usage distribution
+plt.subplot(2, 3, 3)
+plt.hist(df['total_data_mb_30d'], bins=30, color='green', alpha=0.7, edgecolor='black')
+plt.xlabel('Total Data Usage (MB)')
+plt.ylabel('Frequency')
+plt.title('Data Usage Distribution')
+
+#  4: SMS usage distribution
+plt.subplot(2, 3, 4)
+plt.hist(df['total_sms_30d'], bins=30, color='orange', alpha=0.7, edgecolor='black')
+plt.xlabel('Total SMS (30 days)')
+plt.ylabel('Frequency')
+plt.title('SMS Usage Distribution')
+
+#  5: Usage trend
+plt.subplot(2, 3, 5)
+if 'usage_trend' in df.columns:
+    trend_counts = df['usage_trend'].value_counts()
+    colors = ['red', 'yellow', 'green']
+    plt.pie(trend_counts.values, labels=trend_counts.index, autopct='%1.1f%%', colors=colors)
+    plt.title('Usage Trend Distribution')
+
+#  6: Engagement score distribution
+plt.subplot(2, 3, 6)
+if 'engagement_score' in df.columns:
+    plt.hist(df['engagement_score'], bins=30, color='purple', alpha=0.7, edgecolor='black')
+    plt.xlabel('Engagement Score')
+    plt.ylabel('Frequency')
+    plt.title('Engagement Score Distribution')
+
+plt.tight_layout()
+plt.show()
+
+print("📊 Usage Behavior Insights:")
+print(f"• Average days since last recharge: {df['days_since_last_recharge'].mean():.1f}")
+print(f"• Customers with >30 days since recharge: {(df['days_since_last_recharge'] > 30).sum():,}")
+print(f"• Average call minutes: {df['total_call_minutes_30d'].mean():.0f}")
+print(f"• Average data usage: {df['total_data_mb_30d'].mean():.0f} MB")
+if 'engagement_score' in df.columns:
+    print(f"• Average engagement score: {df['engagement_score'].mean():.3f}")
+📱 STEP 4: USAGE BEHAVIOR ANALYSIS
+============================================================
+
+📊 Usage Behavior Insights:
+• Average days since last recharge: 18.3
+• Customers with >30 days since recharge: 3,433
+• Average call minutes: 218
+• Average data usage: 1613 MB
+#  Usage Behavior Analysis
+print("📱 STEP 4: USAGE BEHAVIOR ANALYSIS")
+print("=" * 60)
+
+plt.figure(figsize=(18, 12))
+
+#  1: Days since last recharge
+plt.subplot(2, 3, 1)
+plt.hist(df['days_since_last_recharge'], bins=30, color='red', alpha=0.7, edgecolor='black')
+plt.axvline(30, color='black', linestyle='--', label='30-day threshold')
+plt.xlabel('Days Since Last Recharge')
+plt.ylabel('Frequency')
+plt.title('Days Since Last Recharge Distribution')
+plt.legend()
+
+# 2: Call minutes distribution
+plt.subplot(2, 3, 2)
+plt.hist(df['total_call_minutes_30d'], bins=30, color='blue', alpha=0.7, edgecolor='black')
+plt.xlabel('Total Call Minutes (30 days)')
+plt.ylabel('Frequency')
+plt.title('Call Minutes Distribution')
+
+#  3: Data usage distribution
+plt.subplot(2, 3, 3)
+plt.hist(df['total_data_mb_30d'], bins=30, color='green', alpha=0.7, edgecolor='black')
+plt.xlabel('Total Data Usage (MB)')
+plt.ylabel('Frequency')
+plt.title('Data Usage Distribution')
+
+#  4: SMS usage distribution
+plt.subplot(2, 3, 4)
+plt.hist(df['total_sms_30d'], bins=30, color='orange', alpha=0.7, edgecolor='black')
+plt.xlabel('Total SMS (30 days)')
+plt.ylabel('Frequency')
+plt.title('SMS Usage Distribution')
+
+# 5: Usage trend
+plt.subplot(2, 3, 5)
+if 'usage_trend' in df.columns:
+    trend_counts = df['usage_trend'].value_counts()
+    colors = ['red', 'yellow', 'green']
+    plt.pie(trend_counts.values, labels=trend_counts.index, autopct='%1.1f%%', colors=colors)
+    plt.title('Usage Trend Distribution')
+
+#  6: Engagement score distribution
+plt.subplot(2, 3, 6)
+if 'engagement_score' in df.columns:
+    plt.hist(df['engagement_score'], bins=30, color='purple', alpha=0.7, edgecolor='black')
+    plt.xlabel('Engagement Score')
+    plt.ylabel('Frequency')
+    plt.title('Engagement Score Distribution')
+
+plt.tight_layout()
+plt.show()
+
+print("📊 Usage Behavior Insights:")
+print(f"• Average days since last recharge: {df['days_since_last_recharge'].mean():.1f}")
+print(f"• Customers with >30 days since recharge: {(df['days_since_last_recharge'] > 30).sum():,}")
+print(f"• Average call minutes: {df['total_call_minutes_30d'].mean():.0f}")
+print(f"• Average data usage: {df['total_data_mb_30d'].mean():.0f} MB")
+if 'engagement_score' in df.columns:
+    print(f"• Average engagement score: {df['engagement_score'].mean():.3f}")
+📱 STEP 4: USAGE BEHAVIOR ANALYSIS
+============================================================
+
+📊 Usage Behavior Insights:
+• Average days since last recharge: 18.3
+• Customers with >30 days since recharge: 3,433
+• Average call minutes: 218
+• Average data usage: 1613 MB
+# Financial Behavior Analysis
+print("💰 STEP 5: FINANCIAL BEHAVIOR ANALYSIS")
+print("=" * 60)
+
+plt.figure(figsize=(15, 10))
+
+# 1: Average recharge amount
+plt.subplot(2, 3, 1)
+plt.hist(df['avg_recharge_amount_kes'], bins=30, color='gold', alpha=0.7, edgecolor='black')
+plt.xlabel('Average Recharge Amount (KES)')
+plt.ylabel('Frequency')
+plt.title('Average Recharge Amount Distribution')
+
+# 2: Number of recharges
+plt.subplot(2, 3, 2)
+plt.hist(df['total_recharges_90d'], bins=20, color='lightblue', alpha=0.7, edgecolor='black')
+plt.xlabel('Total Recharges (90 days)')
+plt.ylabel('Frequency')
+plt.title('Number of Recharges Distribution')
+
+# 3: Airtel Money usage
+plt.subplot(2, 3, 3)
+if 'is_airtel_money_user' in df.columns:
+    money_users = df['is_airtel_money_user'].value_counts()
+    plt.pie(money_users.values, labels=['Non-Users', 'Users'], autopct='%1.1f%%', 
+            colors=['lightgray', 'lightgreen'], startangle=90)
+    plt.title('Airtel Money Users')
+
+#  4: Airtel Money transactions
+plt.subplot(2, 3, 4)
+if 'amt_transactions_30d' in df.columns:
+    plt.hist(df[df['amt_transactions_30d'] > 0]['amt_transactions_30d'], 
+             bins=20, color='lightgreen', alpha=0.7, edgecolor='black')
+    plt.xlabel('Airtel Money Transactions (30 days)')
+    plt.ylabel('Frequency')
+    plt.title('Airtel Money Transactions (Active Users Only)')
+
+#  5: Estimated monthly revenue
+plt.subplot(2, 3, 5)
+if 'estimated_monthly_revenue' in df.columns:
+    plt.hist(df['estimated_monthly_revenue'], bins=30, color='coral', alpha=0.7, edgecolor='black')
+    plt.xlabel('Estimated Monthly Revenue (KES)')
+    plt.ylabel('Frequency')
+    plt.title('Estimated Monthly Revenue Distribution')
+
+#  6: Recharge frequency
+plt.subplot(2, 3, 6)
+if 'recharge_frequency' in df.columns:
+    plt.hist(df['recharge_frequency'], bins=30, color='violet', alpha=0.7, edgecolor='black')
+    plt.xlabel('Recharges per Day')
+    plt.ylabel('Frequency')
+    plt.title('Recharge Frequency Distribution')
+
+plt.tight_layout()
+plt.show()
+
+print("💰 Financial Insights:")
+print(f"• Average recharge amount: KES {df['avg_recharge_amount_kes'].mean():.0f}")
+print(f"• Average recharges per 90 days: {df['total_recharges_90d'].mean():.1f}")
+if 'is_airtel_money_user' in df.columns:
+    money_users_pct = df['is_airtel_money_user'].mean() * 100
+    print(f"• Airtel Money users: {money_users_pct:.1f}%")
+if 'estimated_monthly_revenue' in df.columns:
+    print(f"• Average monthly revenue: KES {df['estimated_monthly_revenue'].mean():.0f}")
+💰 STEP 5: FINANCIAL BEHAVIOR ANALYSIS
+============================================================
+
+💰 Financial Insights:
+• Average recharge amount: KES 97
+• Average recharges per 90 days: 8.0
+• Airtel Money users: 65.0%
+#  Correlation Analysis
+print("🔗 STEP 6: CORRELATION ANALYSIS")
+print("=" * 60)
+
+#  columns for correlation
+numerical_df = df.select_dtypes(include=[np.number])
+
+# Calculating correlation matrix
+correlation_matrix = numerical_df.corr()
+
+# Pcorrelation heatmap
+plt.figure(figsize=(16, 12))
+mask = np.triu(np.ones_like(correlation_matrix, dtype=bool))  # Mask upper triangle
+sns.heatmap(correlation_matrix, mask=mask, annot=True, cmap='coolwarm', center=0,
+            square=True, fmt='.2f', cbar_kws={"shrink": .8})
+plt.title('Feature Correlation Heatmap')
+plt.tight_layout()
+plt.show()
+
+# Top correlations with churn
+print("📊 Top Correlations with Churn:")
+churn_correlations = correlation_matrix['churn_label'].sort_values(ascending=False)
+print("Positive correlations (increase churn risk):")
+for feature, corr in churn_correlations.items():
+    if feature != 'churn_label' and corr > 0.1:
+        print(f"  + {feature}: {corr:.3f}")
+
+print("\nNegative correlations (decrease churn risk):")
+for feature, corr in churn_correlations.items():
+    if feature != 'churn_label' and corr < -0.1:
+        print(f"  - {feature}: {corr:.3f}")
+🔗 STEP 6: CORRELATION ANALYSIS
+============================================================
+
+📊 Top Correlations with Churn:
+Positive correlations (increase churn risk):
+
+Negative correlations (decrease churn risk):
+# Churn vs Non-Churn Comparison
+print("⚖️ STEP 7: CHURN VS NON-CHURN COMPARISON")
+print("=" * 60)
+
+# Separate churn and non-churn customers
+churn_customers = df[df['churn_label'] == 1]
+non_churn_customers = df[df['churn_label'] == 0]
+
+print("📊 Key Differences Between Churn and Non-Churn Customers:")
+
+# Compare key metrics
+comparison_metrics = [
+    'days_since_last_recharge', 'engagement_score', 'total_call_minutes_30d',
+    'total_data_mb_30d', 'avg_recharge_amount_kes', 'total_recharges_90d',
+    'tenure_in_days', 'account_age_days'
+]
+
+comparison_data = []
+for metric in comparison_metrics:
+    if metric in df.columns:
+        churn_mean = churn_customers[metric].mean()
+        non_churn_mean = non_churn_customers[metric].mean()
+        difference = churn_mean - non_churn_mean
+        difference_pct = (difference / non_churn_mean) * 100 if non_churn_mean != 0 else 0
+        
+        comparison_data.append({
+            'Metric': metric,
+            'Churn_Mean': churn_mean,
+            'NonChurn_Mean': non_churn_mean,
+            'Difference': difference,
+            'Difference_Pct': difference_pct
+        })
+
+comparison_df = pd.DataFrame(comparison_data)
+display(comparison_df)
+
+# Visualize the differences
+plt.figure(figsize=(15, 8))
+metrics_to_plot = [m for m in comparison_metrics if m in df.columns][:6]
+
+for i, metric in enumerate(metrics_to_plot, 1):
+    plt.subplot(2, 3, i)
+    data_to_plot = [non_churn_customers[metric], churn_customers[metric]]
+    plt.boxplot(data_to_plot, labels=['Non-Churn', 'Churn'])
+    plt.title(f'{metric.replace("_", " ").title()}')
+    plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+
+print("\n🔍 Key Behavioral Differences:")
+for _, row in comparison_df.iterrows():
+    if abs(row['Difference_Pct']) > 10:  # Significant differences
+        direction = "higher" if row['Difference'] > 0 else "lower"
+        print(f"• {row['Metric']}: {direction} by {abs(row['Difference_Pct']):.1f}% for churn customers")
+⚖️ STEP 7: CHURN VS NON-CHURN COMPARISON
+============================================================
+📊 Key Differences Between Churn and Non-Churn Customers:
+Metric	Churn_Mean	NonChurn_Mean	Difference	Difference_Pct
+0	days_since_last_recharge	NaN	18.31668	NaN	NaN
+1	total_call_minutes_30d	NaN	218.37190	NaN	NaN
+2	total_data_mb_30d	NaN	1613.02374	NaN	NaN
+3	avg_recharge_amount_kes	NaN	96.75326	NaN	NaN
+4	total_recharges_90d	NaN	8.00266	NaN	NaN
+5	tenure_in_days	NaN	562.96372	NaN	NaN
+6	account_age_days	NaN	186.66114	NaN	NaN
+
+🔍 Key Behavioral Differences:
+# Customer Segmentation Analysis
+print("👥 STEP 8: CUSTOMER SEGMENTATION ANALYSIS")
+print("=" * 60)
+
+# Create risk segments based on days since last recharge
+df['risk_segment'] = pd.cut(df['days_since_last_recharge'],
+                           bins=[0, 7, 30, 60, 90],
+                           labels=['Active (0-7 days)', 'Moderate (8-30 days)', 
+                                   'At Risk (31-60 days)', 'High Risk (61-90 days)'])
+
+# Analyze segments
+segment_analysis = df.groupby('risk_segment').agg({
+    'customer_id': 'count',
+    'churn_label': 'mean',
+    'avg_recharge_amount_kes': 'mean',
+    'total_call_minutes_30d': 'mean'
+}).round(3)
+
+segment_analysis.columns = ['Customer_Count', 'Churn_Rate', 
+                           'Avg_Recharge', 'Avg_Call_Minutes']
+
+print("📊 Customer Segments by Recharge Activity:")
+display(segment_analysis)
+
+# Visualize segments
+plt.figure(figsize=(15, 10))
+
+plt.subplot(2, 2, 1)
+segment_analysis['Customer_Count'].plot(kind='bar', color='lightblue', alpha=0.7)
+plt.title('Customer Count by Risk Segment')
+plt.ylabel('Number of Customers')
+plt.xticks(rotation=45)
+
+plt.subplot(2, 2, 2)
+segment_analysis['Churn_Rate'].plot(kind='bar', color='red', alpha=0.7)
+plt.title('Churn Rate by Risk Segment')
+plt.ylabel('Churn Rate')
+plt.xticks(rotation=45)
+
+plt.subplot(2, 2, 4)
+segment_analysis['Avg_Recharge'].plot(kind='bar', color='orange', alpha=0.7)
+plt.title('Average Recharge by Risk Segment')
+plt.ylabel('Recharge Amount (KES)')
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+
+print("🎯 Segmentation Insights:")
+for segment in segment_analysis.index:
+    data = segment_analysis.loc[segment]
+    print(f"• {segment}: {data['Customer_Count']} customers, {data['Churn_Rate']:.1%} churn rate")
+👥 STEP 8: CUSTOMER SEGMENTATION ANALYSIS
+============================================================
+📊 Customer Segments by Recharge Activity:
+Customer_Count	Churn_Rate	Avg_Recharge	Avg_Call_Minutes
+risk_segment				
+Active (0-7 days)	11314	0.0	97.275	218.256
+Moderate (8-30 days)	35253	0.0	96.449	218.624
+At Risk (31-60 days)	1180	0.0	99.207	215.487
+High Risk (61-90 days)	2253	0.0	97.609	216.517
+
+🎯 Segmentation Insights:
+• Active (0-7 days): 11314.0 customers, 0.0% churn rate
+• Moderate (8-30 days): 35253.0 customers, 0.0% churn rate
+• At Risk (31-60 days): 1180.0 customers, 0.0% churn rate
+• High Risk (61-90 days): 2253.0 customers, 0.0% churn rate
  
